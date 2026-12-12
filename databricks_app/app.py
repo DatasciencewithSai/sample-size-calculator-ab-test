@@ -111,7 +111,8 @@ section[data-testid="stSidebar"] .stFormSubmitButton button:hover {background: v
 .kpi .bar {display:none}
 .kpi.hl {background: var(--ink); border-color: var(--ink);}
 .kpi.hl .label {color: var(--cloud)} .kpi.hl .sub {color: #C9C6BC} .kpi.hl .value {color: var(--ivory)}
-.kpi.hl::after {content:""; position:absolute; right:-16px; top:-16px; width:58px; height:58px; border-radius:50%;
+.kpi.hl > div {position: relative; z-index: 1}
+.kpi.hl::after {content:""; position:absolute; z-index: 0; right:-16px; top:-16px; width:58px; height:58px; border-radius:50%;
   background: var(--clay); opacity:.9}
 .ch-head {display:flex; gap:10px; align-items:flex-start; margin-bottom: 2px}
 .ch-num {flex: none; width:24px; height:24px; border-radius:50%; display:grid; place-items:center;
