@@ -1,5 +1,23 @@
 [browser]
 gatherUsageStats = false
 
+[client]
+toolbarMode = "minimal"
+
 [theme]
-primaryColor = "#2E6FD8"
+base = "light"
+primaryColor = "#4F46E5"
+backgroundColor = "#F6F7FB"
+secondaryBackgroundColor = "#EEF0F8"
+textColor = "#0F172A"
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap, sans-serif"
+baseRadius = "10px"
+borderColor = "#E3E6EF"
+showWidgetBorder = true
+
+[theme.sidebar]
+backgroundColor = "#0B1124"
+secondaryBackgroundColor = "#161E36"
+textColor = "#E2E8F0"
+primaryColor = "#818CF8"
+borderColor = "#27304D"

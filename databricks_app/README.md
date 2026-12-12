@@ -1,4 +1,4 @@
-# Databricks App: experiment sample size & power calculator
+# Experiment Power Studio (Databricks App)
 
 Streamlit app for planning A/B tests, packaged for
 [Databricks Apps](https://docs.databricks.com/aws/en/dev-tools/databricks-apps/). Every power number
@@ -19,7 +19,13 @@ comes from `statsmodels`.
 - Sample size from per-group input or from **daily traffic × test length**
 - Duration, power curves, sensitivity table (effect × power), CSV plan download
 
-Inputs sit in a form: edit the numbers, then press **Calculate** (or Enter).
+**Layout.** A left nav holds the views (A/B · A/B/n, paired / benchmark, multi-group, methods) and all
+inputs. The main area is one screen that tells the story of the test: a headline verdict, the
+assumptions, four key numbers, and three chapters — *signal vs. noise* (sampling distributions with
+power and α shaded), *evidence builds day by day* (power vs. days running) and *the price of precision*
+(days needed vs. effect, or MDE vs. test length).
+
+Numbers apply when you press **Calculate** (or Enter).
 
 ## Files
 
