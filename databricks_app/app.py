@@ -22,8 +22,10 @@ import power_core as pc
 st.set_page_config(page_title="Experiment Power Studio", page_icon="🧪", layout="wide",
                    initial_sidebar_state="expanded")
 
-INDIGO, VIOLET, TEAL, ROSE, AMBER, GREEN = "#4F46E5", "#7C3AED", "#0EA5A4", "#E11D48", "#D97706", "#059669"
-INK, MUTED, GRID = "#0F172A", "#64748B", "#EEF0F6"
+# warm editorial palette: ivory, ink, clay accent, sky / olive / kraft supporting tones
+CLAY, CLAY_D, SKY, FIG, KRAFT, OLIVE = "#D97757", "#B85C3E", "#6A9BCC", "#BF4D43", "#D4A27F", "#788C5D"
+INK, MUTED, GRID, REF = "#141413", "#73726C", "#EDEBE3", "#B0AEA5"
+INDIGO, VIOLET, TEAL = CLAY, INK, SKY  # roles: main series, plan marker, secondary series
 Z = NormalDist().inv_cdf
 CHART_H = 262
 PLOTLY_CFG = {"displayModeBar": False}
@@ -31,94 +33,105 @@ PLOTLY_CFG = {"displayModeBar": False}
 # ======================================================================= CSS ====
 st.markdown("""
 <style>
-.block-container {padding: 1.7rem 1.6rem 0.4rem 1.6rem !important; max-width: 100% !important;}
+@import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap');
+:root {
+  --ivory: #FAF9F5; --ivory-2: #F0EEE6; --line: #E6E3D8; --line-2: #DAD7CB;
+  --ink: #141413; --ink-2: #3D3D3A; --muted: #73726C; --cloud: #B0AEA5;
+  --clay: #D97757; --clay-d: #B85C3E; --kraft: #D4A27F; --manilla: #EBDBBC;
+  --olive: #788C5D; --sky: #6A9BCC; --fig: #BF4D43;
+  --serif: "Source Serif 4", "Iowan Old Style", Georgia, serif;
+}
+.block-container {padding: 1.7rem 1.8rem 0.4rem 1.8rem !important; max-width: 100% !important;}
 [data-testid="stToolbarActions"], #MainMenu, footer {visibility: hidden;}
 header[data-testid="stHeader"] {background: transparent; height: 2.2rem;}
 [data-testid="stMainBlockContainer"] [data-testid="stVerticalBlock"] {gap: 0.7rem;}
 
 /* ---------- sidebar ---------- */
-section[data-testid="stSidebar"] {width: 352px !important; min-width: 352px !important;}
-section[data-testid="stSidebar"] .block-container, section[data-testid="stSidebar"] [data-testid="stSidebarContent"] {padding-top: 0.2rem;}
+section[data-testid="stSidebar"] {width: 352px !important; min-width: 352px !important; border-right: 1px solid var(--line);}
+section[data-testid="stSidebar"] [data-testid="stSidebarContent"] {padding-top: 0.2rem;}
 section[data-testid="stSidebar"] [data-testid="stVerticalBlock"] {gap: 0.45rem;}
-section[data-testid="stSidebar"] label p, section[data-testid="stSidebar"] label {font-size: 12.5px !important;}
+section[data-testid="stSidebar"] label p, section[data-testid="stSidebar"] label {font-size: 12.5px !important; color: var(--ink-2);}
 section[data-testid="stSidebar"] [data-testid="stNumberInputStepDown"],
 section[data-testid="stSidebar"] [data-testid="stNumberInputStepUp"] {display: none;}
-.brand {display:flex; align-items:center; gap:10px; padding: 4px 2px 10px 2px;}
-.brand .logo {width:34px; height:34px; border-radius:10px; display:grid; place-items:center; font-size:18px;
-  background: linear-gradient(135deg,#6366F1,#A855F7); box-shadow: 0 6px 18px rgba(99,102,241,.45);}
-.brand .name {font-weight:800; font-size:15.5px; color:#F8FAFC; letter-spacing:-.01em; line-height:1.1}
-.brand .tag {font-size:11px; color:#94A3B8}
-.side-h {font-size:10.5px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:#7C8BB0;
-  margin: 12px 0 2px 2px; padding-top: 10px; border-top: 1px solid #1C2440;}
 [data-testid="stSidebarHeader"] {height: 2.3rem; padding-top: .45rem; padding-bottom: 0; margin-bottom: 0;}
+.brand {display:flex; align-items:center; gap:11px; padding: 2px 2px 12px 2px;}
+.brand .logo {width:34px; height:34px; border-radius:9px; display:grid; place-items:center; background: var(--ink);}
+.brand .logo svg {width:20px; height:20px}
+.brand .name {font-family: var(--serif); font-weight:600; font-size:18px; color:var(--ink); letter-spacing:-.01em; line-height:1.05}
+.brand .tag {font-size:11px; color:var(--muted); margin-top:2px}
+.side-h {font-size:10.5px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--muted);
+  margin: 12px 0 2px 2px; padding-top: 10px; border-top: 1px solid var(--line);}
 .st-key-nav, .st-key-nav .stRadio, .st-key-nav [role="radiogroup"], .st-key-nav [role="radiogroup"] > div {width: 100% !important;}
 .st-key-nav [role="radiogroup"] {gap: 2px;}
-.st-key-nav [data-testid="stRadioOption"] {padding: 6px 12px; border-radius: 10px; width: 100%; margin: 0;
-  transition: background .15s; cursor: pointer;}
-.st-key-nav [data-testid="stRadioOption"]:hover {background: #141C33;}
-.st-key-nav [data-testid="stRadioOption"][data-selected="true"] {background: linear-gradient(90deg,#28327A,#1A2142);
-  box-shadow: inset 3px 0 0 #A5B4FC;}
+.st-key-nav [data-testid="stRadioOption"] {padding: 6px 12px; border-radius: 9px; width: 100%; margin: 0;
+  transition: background .15s; cursor: pointer; border: 1px solid transparent;}
+.st-key-nav [data-testid="stRadioOption"]:hover {background: #E9E6DC;}
+.st-key-nav [data-testid="stRadioOption"][data-selected="true"] {background: var(--ivory); border-color: var(--line-2);
+  box-shadow: inset 3px 0 0 var(--clay);}
 .st-key-nav [data-testid="stRadioOption"] > div > div:first-child {display: none;}
-.st-key-nav [data-testid="stRadioOption"] p {font-size: 13.5px !important; font-weight: 600; color: #CBD5E1;}
-.st-key-nav [data-testid="stRadioOption"][data-selected="true"] p {color: #FFFFFF;}
-.st-key-nav [data-testid="stRadioOption"] p span[role="img"] {margin-right: 8px; color: #A5B4FC; font-size: 18px;}
+.st-key-nav [data-testid="stRadioOption"] p {font-size: 13.5px !important; font-weight: 500; color: var(--ink-2);}
+.st-key-nav [data-testid="stRadioOption"][data-selected="true"] p {color: var(--ink); font-weight: 600;}
+.st-key-nav [data-testid="stRadioOption"] p span[role="img"] {margin-right: 8px; color: var(--clay); font-size: 18px;}
 section[data-testid="stSidebar"] input {height: 34px; padding-top: 4px; padding-bottom: 4px;}
 section[data-testid="stSidebar"] [data-testid="stNumberInputContainer"], section[data-testid="stSidebar"] [data-baseweb="input"] {min-height: 34px; height: 34px;}
 section[data-testid="stSidebar"] [data-testid="stButtonGroup"] button {min-height: 32px; padding: 3px 12px;}
 section[data-testid="stSidebar"] [data-testid="stExpander"] summary {padding-top: 6px; padding-bottom: 6px;}
-section[data-testid="stSidebar"] .stFormSubmitButton button {width: 100%;
-  background: linear-gradient(90deg,#6366F1,#8B5CF6); border: 0; color: white; font-weight: 700;}
+section[data-testid="stSidebar"] .stFormSubmitButton button {width: 100%; background: var(--ink); border: 0;
+  color: var(--ivory); font-weight: 600; letter-spacing: .01em;}
+section[data-testid="stSidebar"] .stFormSubmitButton button:hover {background: var(--clay); color: #fff;}
 
 /* ---------- story ---------- */
-.hero {background: radial-gradient(1200px 200px at 0% 0%, #E0E7FF 0%, rgba(224,231,255,0) 60%),
-        linear-gradient(120deg, #FFFFFF 0%, #F5F3FF 55%, #ECFEFF 100%);
-  border: 1px solid #E0E4F5; border-radius: 18px; padding: 14px 20px 14px 20px; position: relative; margin-bottom: 4px;}
-.eyebrow {font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: #6366F1; font-weight: 800;}
-.headline {font-size: 21px; line-height: 1.38; font-weight: 500; color: #1E293B; margin-top: 4px; letter-spacing: -.01em;}
-.headline b {font-weight: 800; background: linear-gradient(90deg,#4338CA,#7C3AED); -webkit-background-clip: text;
-  background-clip: text; color: transparent;}
-.verdict {display:inline-flex; align-items:center; gap:8px; margin-top: 8px; padding: 5px 12px 5px 8px;
-  border-radius: 999px; font-size: 12.5px; font-weight: 700;}
-.verdict .dot {width:9px; height:9px; border-radius:50%;}
-.verdict.good {background:#ECFDF5; color:#047857; border:1px solid #A7F3D0} .verdict.good .dot{background:#10B981}
-.verdict.warn {background:#FFFBEB; color:#B45309; border:1px solid #FDE68A} .verdict.warn .dot{background:#F59E0B}
-.verdict.bad  {background:#FFF1F2; color:#BE123C; border:1px solid #FECDD3} .verdict.bad .dot{background:#F43F5E}
-.verdict.info {background:#EEF2FF; color:#4338CA; border:1px solid #C7D2FE} .verdict.info .dot{background:#6366F1}
-.verdict .tip {font-weight:500; color:#475569; margin-left:4px}
+.hero {background: var(--ivory-2); border: 1px solid var(--line); border-radius: 16px;
+  padding: 16px 22px 14px 22px; position: relative; margin-bottom: 4px;}
+.eyebrow {font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--clay-d); font-weight: 600;}
+.headline {font-family: var(--serif); font-size: 23px; line-height: 1.36; font-weight: 400; color: var(--ink);
+  margin-top: 4px; letter-spacing: -.005em;}
+.headline b {font-weight: 600; color: var(--ink); background: linear-gradient(transparent 62%, rgba(217,119,87,.28) 62%);
+  padding: 0 1px;}
+.verdict {display:inline-flex; align-items:center; gap:8px; margin-top: 9px; padding: 4px 12px 4px 9px;
+  border-radius: 999px; font-size: 12.5px; font-weight: 600;}
+.verdict .dot {width:8px; height:8px; border-radius:50%;}
+.verdict.good {background:#E8ECDF; color:#4A5A36; border:1px solid #CFD8C0} .verdict.good .dot{background:var(--olive)}
+.verdict.warn {background:#F4E8D8; color:#8A5A2B; border:1px solid #E6CFAE} .verdict.warn .dot{background:var(--kraft)}
+.verdict.bad  {background:#F5E0DA; color:#9A3B2D; border:1px solid #EBC3B8} .verdict.bad .dot{background:var(--fig)}
+.verdict.info {background:#E3ECF5; color:#35597F; border:1px solid #C8D9EA} .verdict.info .dot{background:var(--sky)}
+.verdict .tip {font-weight:400; color:var(--muted); margin-left:4px}
 .ribbon {display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin: 2px 0 6px 0;}
-.ribbon .lead {font-size:11px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:#94A3B8; margin-right:4px}
-.chip {display:inline-flex; gap:6px; align-items:center; padding:4px 10px; border-radius:999px; background:#fff;
-  border:1px solid #E3E6EF; font-size:12.5px; color:#334155; white-space:nowrap}
-.chip i {font-style:normal; color:#94A3B8; font-weight:600}
-.arrow {color:#C7CCE0; font-size:13px}
+.ribbon .lead {font-size:10.5px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--cloud); margin-right:4px}
+.chip {display:inline-flex; gap:6px; align-items:center; padding:4px 10px; border-radius:999px; background:#FFFFFF;
+  border:1px solid var(--line); font-size:12.5px; color:var(--ink-2); white-space:nowrap}
+.chip i {font-style:normal; color:var(--muted)}
+.arrow {color:var(--line-2); font-size:13px}
 .kpis {display:grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 8px;}
-.kpi {background:#fff; border:1px solid #E6E9F2; border-radius:16px; padding: 11px 16px 10px 16px;
-  box-shadow: 0 1px 2px rgba(15,23,42,.04), 0 8px 24px -18px rgba(79,70,229,.35); position: relative; overflow: hidden;}
-.kpi .label {font-size:11px; color:#64748B; font-weight:700; text-transform:uppercase; letter-spacing:.09em}
-.kpi .value {font-size:29px; font-weight:800; color:#0F172A; line-height:1.15; letter-spacing:-.02em;
-  font-variant-numeric: tabular-nums}
-.kpi .sub {font-size:12px; color:#64748B; margin-top:1px}
-.kpi .bar {position:absolute; left:0; top:0; bottom:0; width:4px; background:#E0E7FF}
-.kpi.hl {background: linear-gradient(135deg,#4F46E5 0%,#7C3AED 100%); border: 0;}
-.kpi.hl .label, .kpi.hl .sub {color: #E0E7FF} .kpi.hl .value {color: #fff} .kpi.hl .bar {display:none}
+.kpi {background:#FFFFFF; border:1px solid var(--line); border-radius:14px; padding: 11px 16px 10px 16px; position: relative; overflow: hidden;}
+.kpi .label {font-size:10.5px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.12em}
+.kpi .value {font-family: var(--serif); font-size:31px; font-weight:500; color:var(--ink); line-height:1.12;
+  letter-spacing:-.015em; font-variant-numeric: tabular-nums lining-nums}
+.kpi .sub {font-size:12px; color:var(--muted); margin-top:1px}
+.kpi .bar {display:none}
+.kpi.hl {background: var(--ink); border-color: var(--ink);}
+.kpi.hl .label {color: var(--cloud)} .kpi.hl .sub {color: #C9C6BC} .kpi.hl .value {color: var(--ivory)}
+.kpi.hl::after {content:""; position:absolute; right:-16px; top:-16px; width:58px; height:58px; border-radius:50%;
+  background: var(--clay); opacity:.9}
 .ch-head {display:flex; gap:10px; align-items:flex-start; margin-bottom: 2px}
-.ch-num {flex: none; width:24px; height:24px; border-radius:8px; display:grid; place-items:center; font-weight:800;
-  font-size:12px; color:#4F46E5; background:#EEF2FF}
-.ch-title {font-weight:800; font-size:14.5px; color:#0F172A; line-height:1.2}
-.ch-ins {font-size:12.3px; color:#64748B; line-height:1.35; margin-top:2px; min-height: 33px}
-.ch-ins b {color:#334155}
-[class*="st-key-card"] {background:#fff; border:1px solid #E6E9F2 !important; border-radius:18px !important;
-  padding: 12px 14px 4px 14px !important; box-shadow: 0 10px 30px -24px rgba(15,23,42,.35);}
-.errcard {background:#FFF1F2; border:1px solid #FECDD3; color:#9F1239; border-radius:14px; padding:12px 16px; font-weight:600}
-.mcard {background:#fff; border:1px solid #E6E9F2; border-radius:16px; padding:14px 16px; height:100%}
-.mcard h4 {margin:0 0 4px 0; font-size:14.5px; color:#0F172A} .mcard p {margin:0; font-size:12.8px; color:#475569; line-height:1.45}
-.mcard code {font-size:11.5px; background:#EEF2FF; color:#4338CA; padding:1px 5px; border-radius:6px}
+.ch-num {flex: none; width:24px; height:24px; border-radius:50%; display:grid; place-items:center;
+  font-family: var(--serif); font-weight:600; font-size:13px; color:var(--ivory); background:var(--clay)}
+.ch-title {font-family: var(--serif); font-weight:600; font-size:16px; color:var(--ink); line-height:1.2}
+.ch-ins {font-size:12.3px; color:var(--muted); line-height:1.4; margin-top:2px; min-height: 33px}
+.ch-ins b {color:var(--ink-2)}
+[class*="st-key-card"] {background:#FFFFFF; border:1px solid var(--line) !important; border-radius:16px !important;
+  padding: 12px 14px 4px 14px !important;}
+.errcard {background:#F5E0DA; border:1px solid #EBC3B8; color:#7E2F23; border-radius:14px; padding:12px 16px; font-weight:500}
+.mcard {background:#FFFFFF; border:1px solid var(--line); border-radius:14px; padding:14px 16px; height:100%}
+.mcard h4 {margin:0 0 4px 0; font-family: var(--serif); font-weight:600; font-size:16px; color:var(--ink)}
+.mcard p {margin:0; font-size:12.8px; color:var(--ink-2); line-height:1.5}
+.mcard code {font-size:11.5px; background:var(--ivory-2); color:var(--clay-d); padding:1px 5px; border-radius:5px}
 .mgrid {display:grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-top: 8px}
-.toolbar-note {font-size:11.5px; color:#94A3B8; text-align:right; padding-top:6px}
+.toolbar-note {font-size:11.5px; color:var(--cloud); text-align:right; padding-top:6px}
 @media (max-height: 820px), (max-width: 1360px) {
   .block-container {padding-top: 1.2rem !important;}
-  .hero {padding: 10px 18px;} .headline {font-size: 17.5px; line-height: 1.35;} .verdict {margin-top: 5px;}
-  .kpi {padding: 8px 14px 7px 14px;} .kpi .value {font-size: 24px;} .ch-ins {min-height: 0; font-size: 11.8px;}
+  .hero {padding: 11px 18px;} .headline {font-size: 19px; line-height: 1.33;} .verdict {margin-top: 5px;}
+  .kpi {padding: 8px 14px 7px 14px;} .kpi .value {font-size: 25px;} .ch-ins {min-height: 0; font-size: 11.8px;}
   .chip {font-size: 12px; padding: 3px 9px;}
 }
 </style>
@@ -172,9 +185,9 @@ def base_fig(height=CHART_H) -> go.Figure:
         height=height, margin=dict(l=4, r=8, t=6, b=4), showlegend=False,
         paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
         font=dict(family="Inter, sans-serif", size=11, color=MUTED), hovermode="x unified",
-        hoverlabel=dict(bgcolor="white", font_size=12, bordercolor="#E3E6EF"),
+        hoverlabel=dict(bgcolor="#FAF9F5", font_size=12, bordercolor="#DAD7CB"),
     )
-    fig.update_xaxes(showgrid=False, zeroline=False, linecolor="#E3E6EF", ticks="outside", tickcolor="#E3E6EF",
+    fig.update_xaxes(showgrid=False, zeroline=False, linecolor="#DAD7CB", ticks="outside", tickcolor="#DAD7CB",
                      title_font=dict(size=11))
     fig.update_yaxes(gridcolor=GRID, zeroline=False, title_font=dict(size=11))
     return fig
@@ -225,7 +238,9 @@ VIEWS = {
 }
 
 with st.sidebar:
-    html('<div class="brand"><div class="logo">🧪</div><div><div class="name">Experiment Power Studio</div>'
+    html('<div class="brand"><div class="logo"><svg viewBox="0 0 20 20"><rect x="2" y="11" width="4" height="7" rx="1" '
+         'fill="#B0AEA5"/><rect x="8" y="6" width="4" height="12" rx="1" fill="#FAF9F5"/><rect x="14" y="2" width="4" '
+         'height="16" rx="1" fill="#D97757"/></svg></div><div><div class="name">Experiment Power Studio</div>'
          '<div class="tag">Plan tests that can actually find the answer</div></div></div>')
     view = st.radio("Navigate", list(VIEWS), format_func=VIEWS.get, key="nav", label_visibility="collapsed")
 
@@ -572,15 +587,15 @@ def chart_signal_noise(c, o, key):
     for a0, a1 in zip(edges[::2], edges[1::2]):
         seg_x = xs[a0:a1]
         fig.add_trace(go.Scatter(x=np.r_[seg_x, seg_x[::-1]], y=np.r_[f1[a0:a1], np.zeros(a1 - a0)], fill="toself",
-                                 mode="none", fillcolor="rgba(79,70,229,0.28)", hoverinfo="skip"))
+                                 mode="none", fillcolor="rgba(217,119,87,0.32)", hoverinfo="skip"))
         fig.add_trace(go.Scatter(x=np.r_[seg_x, seg_x[::-1]], y=np.r_[f0[a0:a1], np.zeros(a1 - a0)], fill="toself",
-                                 mode="none", fillcolor="rgba(225,29,72,0.45)", hoverinfo="skip"))
-    fig.add_trace(go.Scatter(x=xs, y=f0, mode="lines", line=dict(color="#94A3B8", width=2, dash="dot"),
+                                 mode="none", fillcolor="rgba(191,77,67,0.55)", hoverinfo="skip"))
+    fig.add_trace(go.Scatter(x=xs, y=f0, mode="lines", line=dict(color=MUTED, width=1.8, dash="dot"),
                              name="No effect", hoverinfo="skip"))
     fig.add_trace(go.Scatter(x=xs, y=f1, mode="lines", line=dict(color=INDIGO, width=2.6), name="Your effect",
                              hoverinfo="skip"))
     for cv in crit:
-        fig.add_vline(x=cv * scale, line=dict(color="#CBD5E1", width=1.2, dash="dash"))
+        fig.add_vline(x=cv * scale, line=dict(color=REF, width=1.2, dash="dash"))
     fig.add_annotation(x=null_c * scale, y=1.04, text="no effect", showarrow=False, font=dict(size=11, color=MUTED),
                        yanchor="bottom")
     fig.add_annotation(x=alt_c * scale, y=1.04, text="your effect", showarrow=False,
@@ -634,15 +649,15 @@ def chart_power_over_days(c, o, key):
     sc, _ = time_unit(horizon)
     unit = "h" if sc == 24 else "Day"
     fig.add_trace(go.Scatter(x=ts * sc, y=pw, mode="lines", line=dict(color=INDIGO, width=2.6, shape="spline"),
-                             fill="tozeroy", fillcolor="rgba(99,102,241,0.10)",
+                             fill="tozeroy", fillcolor="rgba(217,119,87,0.10)",
                              hovertemplate=unit + " %{x:.1f}: %{y:.0%}<extra></extra>"))
-    fig.add_hline(y=target, line=dict(color="#CBD5E1", dash="dot"))
+    fig.add_hline(y=target, line=dict(color=REF, dash="dot"))
     mark_t = min(exact, horizon)
     label = f"day {o['days']}" if exact >= 1 else fmt_span(exact)
     fig.add_trace(go.Scatter(x=[mark_t * sc], y=[pw_at(mark_t)], mode="markers+text", text=[label],
                              textposition="middle left" if mark_t > 0.7 * horizon else "middle right",
                              textfont=dict(color=INK, size=11),
-                             marker=dict(size=11, color=VIOLET, line=dict(color="white", width=2)), hoverinfo="skip"))
+                             marker=dict(size=11, color=INK, line=dict(color="#FAF9F5", width=2)), hoverinfo="skip"))
     style_time_axis(fig, horizon)
     fig.update_yaxes(tickformat=".0%", range=[0, 1.04], title_text="Power")
     show(fig, key)
@@ -672,7 +687,7 @@ def chart_price_of_precision(c, o, key):
         fig.add_trace(go.Scatter(x=xs, y=ys, mode="lines+markers", line=dict(color=TEAL, width=2.6, shape="spline"),
                                  marker=dict(size=5), hovertemplate="Day %{x}: %{y:.3g}<extra></extra>"))
         fig.add_trace(go.Scatter(x=[o["days"]], y=[abs(to_x(o["diff"]))], mode="markers",
-                                 marker=dict(size=12, color=VIOLET, line=dict(color="white", width=2)), hoverinfo="skip"))
+                                 marker=dict(size=12, color=INK, line=dict(color="#FAF9F5", width=2)), hoverinfo="skip"))
         fig.update_xaxes(title_text="Test length (days)")
         fig.update_yaxes(title_text="Smallest detectable " + ("change %" if rel_ok else "change"), rangemode="tozero")
         if len(ys) > 2:
@@ -697,10 +712,10 @@ def chart_price_of_precision(c, o, key):
         k_t, unit = (24.0, "hours") if hours else (1.0, "days")
         fig.add_trace(go.Scatter(x=xs, y=[y * k_t for y in ys], mode="lines",
                                  line=dict(color=TEAL, width=2.6, shape="spline"),
-                                 fill="tozeroy", fillcolor="rgba(14,165,164,0.08)",
+                                 fill="tozeroy", fillcolor="rgba(106,155,204,0.12)",
                                  hovertemplate="%{x:.3g}: %{y:,.1f} " + unit + "<extra></extra>"))
         fig.add_trace(go.Scatter(x=[to_x(diff)], y=[o["total"] / o["rate"] * k_t], mode="markers",
-                                 marker=dict(size=12, color=VIOLET, line=dict(color="white", width=2)), hoverinfo="skip"))
+                                 marker=dict(size=12, color=INK, line=dict(color="#FAF9F5", width=2)), hoverinfo="skip"))
         fig.update_yaxes(type="log", title_text=f"{unit.capitalize()} needed (log)", tickformat=",.3~g")
         half = -c["margin"] + sign * base_eff * 0.5
         r = c_solve_n(d, half, c["target_power"]) if (not c["is_prop"] or 0 < c["baseline"] + half < 1) else None
@@ -715,8 +730,8 @@ def chart_price_of_precision(c, o, key):
                                  line=dict(color=TEAL, width=2.6, shape="spline"),
                                  hovertemplate="%{x:.3g}: %{y:.0%}<extra></extra>"))
         fig.add_trace(go.Scatter(x=[to_x(diff)], y=[o["power"]], mode="markers",
-                                 marker=dict(size=12, color=VIOLET, line=dict(color="white", width=2)), hoverinfo="skip"))
-        fig.add_hline(y=0.8, line=dict(color="#CBD5E1", dash="dot"))
+                                 marker=dict(size=12, color=INK, line=dict(color="#FAF9F5", width=2)), hoverinfo="skip"))
+        fig.add_hline(y=0.8, line=dict(color=REF, dash="dot"))
         fig.update_yaxes(tickformat=".0%", range=[0, 1.04], title_text="Power")
         sub = [e for e, y in zip(effs, ys) if y >= 0.8]
         if sub:
@@ -800,7 +815,7 @@ def render_design(p: str, one_group: bool):
         snr = abs(o["diff"] + c["margin"]) / se
         chapter(1, "Signal vs. noise",
                 f"Your effect ({o['diff'] * sc:+.3g}{unit}) against noise of ±{se * sc:.3g}{unit}: "
-                f"signal-to-noise <b>{snr:.1f}</b>. Purple = power, red = false-alarm risk α.")
+                f"signal-to-noise <b>{snr:.1f}</b>. Clay area = power; dark-red tails = false-alarm risk α.")
         chart_signal_noise(c, o, f"sig_{p}")
     with col2.container(key=f"card_days_{p}"):
         horizon_note = st.empty()  # header is filled after the chart computes its numbers
@@ -920,7 +935,7 @@ def render_multi():
                                              "more they separate, the easier the call.")
         fig = base_fig()
         names = [f"G{i + 1}" for i in range(k)]
-        fig.add_trace(go.Bar(x=names, y=xs, marker=dict(color=[INDIGO, VIOLET, TEAL, "#F59E0B", ROSE, "#0EA5E9"] * 3,
+        fig.add_trace(go.Bar(x=names, y=xs, marker=dict(color=[CLAY, SKY, OLIVE, KRAFT, "#9A8FB8", FIG] * 3,
                                                         opacity=0.85),
                              error_y=dict(type="data", array=[1.96 * s for s in ses], color=INK, thickness=1.4, width=8),
                              hovertemplate="%{x}: %{y:.4g}<extra></extra>"))
@@ -941,11 +956,11 @@ def render_multi():
         fig = base_fig()
         sc, _ = time_unit(horizon)
         fig.add_trace(go.Scatter(x=ts * sc, y=pw, mode="lines", line=dict(color=INDIGO, width=2.6, shape="spline"),
-                                 fill="tozeroy", fillcolor="rgba(99,102,241,0.10)",
+                                 fill="tozeroy", fillcolor="rgba(217,119,87,0.10)",
                                  hovertemplate="%{x:.1f}: %{y:.0%}<extra></extra>"))
-        fig.add_hline(y=tgt, line=dict(color="#CBD5E1", dash="dot"))
+        fig.add_hline(y=tgt, line=dict(color=REF, dash="dot"))
         fig.add_trace(go.Scatter(x=[min(total / rate, horizon) * sc], y=[power], mode="markers",
-                                 marker=dict(size=11, color=VIOLET, line=dict(color="white", width=2)), hoverinfo="skip"))
+                                 marker=dict(size=11, color=INK, line=dict(color="#FAF9F5", width=2)), hoverinfo="skip"))
         style_time_axis(fig, horizon)
         fig.update_yaxes(tickformat=".0%", range=[0, 1.04], title_text="Power")
         show(fig, "mg_days")
@@ -957,7 +972,7 @@ def render_multi():
                                  line=dict(color=TEAL, width=2.6, shape="spline"),
                                  hovertemplate="%{x:,.0f}/group: %{y:.0%}<extra></extra>"))
         fig.add_trace(go.Scatter(x=[per], y=[power], mode="markers",
-                                 marker=dict(size=12, color=VIOLET, line=dict(color="white", width=2)), hoverinfo="skip"))
+                                 marker=dict(size=12, color=INK, line=dict(color="#FAF9F5", width=2)), hoverinfo="skip"))
         fig.update_yaxes(tickformat=".0%", range=[0, 1.04], title_text="Power")
         fig.update_xaxes(title_text="Users per group")
         show(fig, "mg_n")
