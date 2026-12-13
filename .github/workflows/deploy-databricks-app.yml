@@ -1,4 +1,4 @@
-# Test, then redeploy the Databricks App whenever databricks_app/ changes on the databricks-app branch.
+# Test, then redeploy the Databricks App whenever databricks_app/ changes on main.
 # Needs two repository secrets (Settings > Secrets and variables > Actions):
 #   DATABRICKS_HOST  - workspace URL, e.g. https://dbc-xxxx.cloud.databricks.com
 #   DATABRICKS_TOKEN - a Databricks personal access token (set an expiry)
@@ -6,7 +6,7 @@ name: Deploy Databricks App
 
 on:
   push:
-    branches: [databricks-app]
+    branches: [main]
     paths:
       - "databricks_app/**"
       - ".github/workflows/deploy-databricks-app.yml"
@@ -51,9 +51,9 @@ jobs:
             exit 1
           fi
       - uses: databricks/setup-cli@main
-      - name: Deploy from this branch
+      - name: Deploy from main
         run: |
           databricks apps deploy sample-size-calculator \
-            --json '{"git_source": {"branch": "databricks-app", "source_code_path": "databricks_app"}}'
+            --json '{"git_source": {"branch": "main", "source_code_path": "databricks_app"}}'
       - name: Show app status
         run: databricks apps get sample-size-calculator --output json | python3 -c "import json,sys; a=json.load(sys.stdin); print(a.get('url')); print(a.get('app_status')); print(a.get('active_deployment',{}).get('status'))"

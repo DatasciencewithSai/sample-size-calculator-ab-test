@@ -44,5 +44,7 @@ python -m pytest -q
 
 ## Deploy
 
-Git-backed Databricks App with branch `databricks-app` and source code path `databricks_app`.
-After pushing, click **Deploy** on the app page to pick up the new commit.
+Git-backed Databricks App: branch `main`, source code path `databricks_app`. The GitHub Action
+`.github/workflows/deploy-databricks-app.yml` tests and redeploys on every push to `main` that touches
+this folder (needs `DATABRICKS_HOST` and `DATABRICKS_TOKEN` repository secrets). Without the secrets,
+click **Deploy** on the app page to pick up the new commit.
