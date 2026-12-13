@@ -1,0 +1,150 @@
+# Product analytics semantic layer.
+#
+# This file is the contract between your warehouse and the LLM. Claude never
+# sees raw table names first; it sees governed metrics with definitions,
+# owners and caveats. Point `physical` at your real Unity Catalog tables and
+# edit the metrics to match your metric registry.
+#
+# {catalog} and {schema} are filled from the PA_CATALOG / PA_SCHEMA env vars.
+
+version: 1
+
+tables:
+  events:
+    physical: "{catalog}.{schema}.events"
+    description: >
+      One row per client event across web, desktop and mobile. Denormalized
+      with platform/country/app_version at event time. revenue is populated
+      only on purchase events (USD).
+    time_column: event_date
+    timestamp_column: event_ts
+    user_column: user_id
+    columns:
+      event_ts: TIMESTAMP - event time (UTC)
+      event_date: DATE - event date (UTC)
+      user_id: STRING - stable cross-platform user id
+      event_name: STRING - app_open, scan_started, scan_completed, paywall_view, trial_start, purchase
+      platform: STRING - web, desktop, ios, android
+      country: STRING - ISO-2 country code
+      app_version: STRING - client version
+      revenue: DOUBLE - USD, purchase events only
+
+  experiment_assignments:
+    physical: "{catalog}.{schema}.experiment_assignments"
+    description: One row per user per experiment exposure (first exposure is the assignment).
+    columns:
+      experiment_id: STRING
+      user_id: STRING
+      variant: STRING - 'control' is the baseline
+      assigned_ts: TIMESTAMP - first exposure time
+
+  experiments:
+    physical: "{catalog}.{schema}.experiments"
+    description: Experiment registry - one row per experiment.
+    columns:
+      experiment_id: STRING
+      name: STRING
+      hypothesis: STRING
+      primary_metric: STRING - metric name from this file
+      start_date: DATE
+      end_date: DATE
+      allocation: STRING - e.g. 'control:0.5,treatment:0.5'
+      status: STRING - running, concluded
+
+dimensions:
+  platform:
+    expr: platform
+    description: Client platform at event time (web, desktop, ios, android)
+  country:
+    expr: country
+    description: ISO-2 country at event time
+  app_version:
+    expr: app_version
+    description: Client app version at event time
+
+metrics:
+  - name: active_users
+    label: Active users
+    description: Distinct users who opened the product (app_open) in the period.
+    type: simple
+    table: events
+    agg: count_distinct
+    column: user_id
+    filter: "event_name = 'app_open'"
+    owner: product-analytics
+    caveats: Daily values are not additive across days; query at the grain you need.
+
+  - name: scans_completed
+    label: Scans completed
+    description: Number of completed scans.
+    type: simple
+    table: events
+    agg: count
+    filter: "event_name = 'scan_completed'"
+    owner: product-analytics
+
+  - name: paywall_viewers
+    label: Paywall viewers
+    description: Distinct users who saw the paywall.
+    type: simple
+    table: events
+    agg: count_distinct
+    column: user_id
+    filter: "event_name = 'paywall_view'"
+    owner: growth
+
+  - name: purchasers
+    label: Purchasers
+    description: >
+      Distinct users with a purchase. At user level (experiment readouts) this
+      is a 0/1 purchase-conversion indicator.
+    type: simple
+    table: events
+    agg: count_distinct
+    column: user_id
+    filter: "event_name = 'purchase'"
+    owner: growth
+
+  - name: revenue
+    label: Revenue (USD)
+    description: Gross purchase revenue in USD, before refunds.
+    type: simple
+    table: events
+    agg: sum
+    column: revenue
+    filter: "event_name = 'purchase'"
+    format: currency
+    owner: finance-analytics
+    caveats: Gross of refunds and app-store fees.
+
+  - name: conversion_rate
+    label: Purchase conversion rate
+    description: Purchasers / active users in the same period and slice.
+    type: ratio
+    numerator: purchasers
+    denominator: active_users
+    format: percent
+    owner: growth
+
+  - name: arpu
+    label: ARPU (USD)
+    description: Revenue / active users in the same period and slice.
+    type: ratio
+    numerator: revenue
+    denominator: active_users
+    format: currency
+    owner: finance-analytics
+
+  - name: scans_per_active_user
+    label: Scans per active user
+    description: Completed scans / active users. Core engagement depth metric.
+    type: ratio
+    numerator: scans_completed
+    denominator: active_users
+    owner: product-analytics
+
+guardrails:
+  max_rows: 500              # rows returned to the model per call
+  max_date_range_days: 400
+  run_sql_enabled: true      # free-form SQL escape hatch (read-only, allowlisted tables)
+  blocked_columns: []        # e.g. [email, ip_address] - rejected in run_sql
