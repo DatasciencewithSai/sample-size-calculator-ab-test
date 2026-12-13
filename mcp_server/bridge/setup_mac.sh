@@ -22,7 +22,14 @@ step() { printf "\n\033[1m==> %s\033[0m\n" "$*"; }
 step "1/6 Databricks CLI"
 if ! command -v databricks >/dev/null 2>&1; then
   command -v brew >/dev/null 2>&1 || { echo "Install Homebrew first: https://brew.sh"; exit 1; }
-  brew tap databricks/tap && brew install databricks
+  brew tap databricks/tap
+  # Newer Homebrew refuses formulas from third-party taps until they are trusted.
+  # databricks/tap is Databricks' official tap for the CLI.
+  if brew help trust >/dev/null 2>&1; then
+    echo "Trusting the official databricks/tap (required by newer Homebrew)"
+    brew trust databricks/tap
+  fi
+  brew install databricks/tap/databricks
 fi
 DBX_BIN="$(dirname "$(command -v databricks)")"
 databricks -v
