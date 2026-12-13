@@ -342,13 +342,31 @@ async def health(_: Request) -> JSONResponse:
 
 
 # --------------------------------------------------------------------------- entry point
+def configure_http() -> None:
+    """Bind for Databricks Apps and accept the app's own domain in the Host header.
+
+    FastMCP defaults to 127.0.0.1 and, for that host, turns on DNS-rebinding protection that
+    only accepts Host: localhost. Behind Databricks Apps every request arrives with
+    Host: <app>.databricksapps.com, so that default rejects all traffic (HTTP 421). The
+    Databricks Apps proxy authenticates every request before it reaches us, so we allow any
+    host here. Set MCP_ALLOWED_HOSTS (comma-separated, e.g. "*.databricksapps.com") to pin it.
+    """
+    from mcp.server.transport_security import TransportSecuritySettings
+
+    mcp.settings.host = os.environ.get("MCP_BIND_HOST", "0.0.0.0")
+    mcp.settings.port = int(os.environ.get("DATABRICKS_APP_PORT", os.environ.get("PORT", 8000)))
+    allowed = [h.strip() for h in os.environ.get("MCP_ALLOWED_HOSTS", "").split(",") if h.strip()]
+    mcp.settings.transport_security = TransportSecuritySettings(
+        enable_dns_rebinding_protection=bool(allowed), allowed_hosts=allowed, allowed_origins=[],
+    )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--transport", choices=["stdio", "http"], default="stdio")
     args = parser.parse_args()
     if args.transport == "http":
-        mcp.settings.host = "0.0.0.0"
-        mcp.settings.port = int(os.environ.get("DATABRICKS_APP_PORT", os.environ.get("PORT", 8000)))
+        configure_http()
         log.info("serving MCP over Streamable HTTP on :%s/mcp", mcp.settings.port)
         mcp.run(transport="streamable-http")
     else:
