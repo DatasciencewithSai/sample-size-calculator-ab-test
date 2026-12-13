@@ -1,0 +1,10 @@
+mcp>=1.10,<2
+statsmodels>=0.14
+scipy>=1.10
+numpy>=1.26
+pandas>=2.0
+pyyaml>=6.0
+sqlglot>=25.0
+duckdb>=1.0
+databricks-sql-connector>=3.0
+databricks-sdk>=0.30

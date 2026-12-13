@@ -1,0 +1,63 @@
+# Test, then redeploy the MCP server Databricks App whenever mcp_server/ changes on main.
+# Uses the same repository secrets as deploy-databricks-app.yml:
+#   DATABRICKS_HOST  - workspace URL, e.g. https://dbc-xxxx.cloud.databricks.com
+#   DATABRICKS_TOKEN - a Databricks personal access token (set an expiry)
+name: Deploy MCP server
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "mcp_server/**"
+      - "databricks_app/power_core.py"
+      - ".github/workflows/deploy-mcp-server.yml"
+  pull_request:
+    paths:
+      - "mcp_server/**"
+      - "databricks_app/power_core.py"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-mcp-server
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mcp_server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - name: Engine parity + MCP protocol tests
+        run: python -m pytest -q
+
+  deploy:
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+    steps:
+      - name: Check secrets
+        run: |
+          if [ -z "$DATABRICKS_HOST" ] || [ -z "$DATABRICKS_TOKEN" ]; then
+            echo "::error::Add DATABRICKS_HOST and DATABRICKS_TOKEN repository secrets to enable deploys."
+            exit 1
+          fi
+      - uses: databricks/setup-cli@main
+      - name: Deploy from main
+        run: |
+          databricks apps deploy mcp-experiment-design \
+            --json '{"git_source": {"branch": "main", "source_code_path": "mcp_server"}}'
+      - name: Show app status
+        run: databricks apps get mcp-experiment-design --output json | python3 -c "import json,sys; a=json.load(sys.stdin); print(a.get('url')); print(a.get('app_status')); print(a.get('active_deployment',{}).get('status'))"

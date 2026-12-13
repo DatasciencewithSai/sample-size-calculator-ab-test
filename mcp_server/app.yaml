@@ -1,0 +1,23 @@
+# Databricks Apps runtime config for the experiment-design MCP server.
+# Git-backed app: branch main, source code path mcp_server (same pattern as databricks_app/).
+# The app installs requirements.txt, then runs this command on DATABRICKS_APP_PORT (8000).
+# MCP endpoint: https://<app-url>/mcp   Health check: https://<app-url>/health
+
+command: ["python", "server.py", "--transport", "http"]
+
+env:
+  # "duckdb"     = built-in synthetic product data; no tables or warehouse needed (first deploy)
+  # "databricks" = Unity Catalog tables through a SQL warehouse. Then also: attach a SQL warehouse
+  #                resource with key "sql-warehouse", run notebooks/01_seed_demo_tables, and
+  #                uncomment DATABRICKS_WAREHOUSE_ID below.
+  - name: PA_MCP_BACKEND
+    value: "duckdb"
+  # - name: DATABRICKS_WAREHOUSE_ID
+  #   valueFrom: "sql-warehouse"
+  - name: PA_CATALOG
+    value: "workspace"
+  - name: PA_SCHEMA
+    value: "product_analytics"
+  # "true" = queries run as the calling user (needs app user authorization with the sql scope)
+  - name: PA_MCP_ON_BEHALF_OF_USER
+    value: "false"
