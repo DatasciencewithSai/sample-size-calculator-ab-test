@@ -63,7 +63,38 @@ run `notebooks/01_seed_demo_tables` (or point `config/semantic_layer.yaml` at re
 SQL warehouse resource with key `sql-warehouse`, uncomment `DATABRICKS_WAREHOUSE_ID` in `app.yaml`,
 set `PA_MCP_BACKEND=databricks`, and grant the app's service principal `SELECT` on the schema.
 
-## Connect Claude
+## Connect Claude (recommended: the local bridge)
+
+A Databricks App only accepts requests with a Databricks OAuth token. Claude's native custom
+connector needs an OAuth app connection from the Databricks **account console**, which Free
+Edition doesn't have, and pasted tokens expire after about an hour. The bridge solves both:
+
+```
+Claude Desktop / Claude Code ──stdio──► bridge/databricks_bridge.py (on your Mac)
+                                           │ fresh token from your Databricks CLI login, every call
+                                           ▼
+                         https://<app>.databricksapps.com/mcp  (this server)
+```
+
+**One-time setup on your Mac:**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/DatasciencewithSai/sample-size-calculator-ab-test/main/mcp_server/bridge/setup_mac.sh -o setup_mac.sh
+bash setup_mac.sh
+```
+
+It installs the Databricks CLI if missing, creates `~/.mcp-bridge` (venv + bridge), signs you in
+once (profile `free`), checks `/health` with a real token, adds the server to Claude Desktop's
+config (with a backup) and to Claude Code (user scope). Quit and reopen Claude Desktop afterwards.
+
+The bridge passes through the server's tools, resources, prompts and instructions unchanged, so
+upgrading the server needs no change on your Mac. If the app is stopped (Free Edition stops apps
+after 24h), press **Start** on the app page.
+
+At work, prefer a native custom connector: an account admin creates the OAuth app connection and
+stakeholders add the connector in Claude without installing anything.
+
+## Other ways to connect
 
 **Claude Code** (quickest):
 
